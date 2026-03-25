@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload & Predict — MLD Predict</title>
+    <link rel="stylesheet" href="styles.css">
+    <style>
+        .predict-layout {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 24px;
+        }
+
+        .steps-bar {
+            display: flex;
+            align-items: center;
+            gap: 0;
+            margin-bottom: 28px;
+            padding: 20px 28px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .step {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+        }
+
+        .step-dot {
+            width: 34px;
+            height: 34px;
+            border-radius: 50%;
+            border: 2px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--text-muted);
+            background: var(--bg);
+            flex-shrink: 0;
+            transition: var(--transition);
+        }
+
+        .step.active .step-dot {
+            border-color: var(--primary);
+            color: var(--primary);
+            background: var(--accent-soft);
+        }
+
+        .step.done .step-dot {
+            border-color: var(--primary);
+            background: var(--primary);
+            color: white;
+        }
+
+        .step-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+        }
+
+        .step.active .step-label,
+        .step.done .step-label {
+            color: var(--text-primary);
+        }
+
+        .step-line {
+            flex: 1;
+            height: 2px;
+            background: var(--border);
+            border-radius: 2px;
+        }
+
+        .step-line.done {
+            background: var(--primary);
+        }
+
+        /* Upload side */
+        .upload-zone input {
+            display: none;
+        }
+
+        .upload-browse-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            margin-top: 18px;
+            padding: 10px 22px;
+            border-radius: var(--radius-md);
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: 0 4px 14px rgba(30, 126, 74, 0.3);
+        }
+
+        .upload-browse-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 6px 18px rgba(30, 126, 74, 0.4);
+        }
+
+        .upload-formats {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 10px;
+        }
+
+        /* Preview side */
+        .preview-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        #imagePreviewWrap {
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            border: 2px solid var(--border);
+            background: var(--bg);
+            min-height: 280px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        #imagePreviewWrap img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            max-height: 360px;
+        }
+
+        .preview-placeholder {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 48px;
+        }
+
+        .preview-placeholder-icon {
+            font-size: 52px;
+        }
+
+        .predict-btn {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-light));
+            color: white;
+            font-size: 15px;
+            font-weight: 700;
+            border: none;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: var(--transition);
+            box-shadow: 0 4px 18px rgba(30, 126, 74, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .predict-btn:hover:not(:disabled) {
+            transform: translateY(-1.5px);
+            box-shadow: 0 8px 28px rgba(30, 126, 74, 0.4);
+        }
+
+        .predict-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* Loader overlay */
+        .loader-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: var(--radius-lg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 18px;
+            z-index: 10;
+        }
+
+        [data-theme="dark"] .loader-overlay {
+            background: rgba(22, 43, 30, 0.95);
+        }
+
+        .loader-steps {
+            list-style: none;
+            text-align: left;
+        }
+
+        .loader-step {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 13.5px;
+            color: var(--text-muted);
+            padding: 5px 0;
+            transition: var(--transition);
+        }
+
+        .loader-step.active {
+            color: var(--primary);
+            font-weight: 600;
+        }
+
+        .loader-step.done {
+            color: var(--text-secondary);
+        }
+
+        .loader-step-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--border);
+            flex-shrink: 0;
+        }
+
+        .loader-step.active .loader-step-dot {
+            background: var(--primary);
+            animation: pulse 1s infinite;
+        }
+
+        .loader-step.done .loader-step-dot {
+            background: var(--accent);
+        }
+
+        @keyframes pulse {
+
+            0%,
+            100% {
+                transform: scale(1);
+                opacity: 1
+            }
+
+            50% {
+                transform: scale(1.4);
+                opacity: 0.7
+            }
+        }
+
+        /* File info */
+        .file-info-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 16px;
+            background: var(--accent-soft);
+            border: 1px solid var(--primary);
+            border-radius: var(--radius-md);
+            font-size: 13.5px;
+        }
+
+        .file-name {
+            font-weight: 600;
+            flex: 1;
+            color: var(--text-primary);
+        }
+
+        .file-size {
+            color: var(--text-muted);
+        }
+
+        .file-remove {
+            color: var(--danger);
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 16px;
+        }
+
+        .file-remove:hover {
+            transform: scale(1.2);
+        }
+
+        /* Tips panel */
+        .tips-card {
+            margin-top: 20px;
+        }
+
+        .tip-item {
+            display: flex;
+            gap: 10px;
+            align-items: flex-start;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .tip-item:last-child {
+            border-bottom: none;
+        }
+
+        .tip-icon {
+            font-size: 18px;
+            flex-shrink: 0;
+        }
+
+        @media(max-width:800px) {
+            .predict-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-icon">🍃</div>
+                <div class="logo-text">MLD<span>Predict</span><span class="logo-sub">AI Disease Detection</span></div>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">Main</div>
+                <a href="dashboard.html" class="nav-link"><span class="nav-icon">🏠</span><span
+                        class="nav-label">Dashboard</span></a>
+                <a href="predict.html" class="nav-link active"><span class="nav-icon">🔬</span><span
+                        class="nav-label">Upload & Predict</span></a>
+                <a href="history.html" class="nav-link"><span class="nav-icon">📋</span><span
+                        class="nav-label">Prediction History</span></a>
+                <div class="nav-section">Analytics</div>
+                <a href="performance.html" class="nav-link"><span class="nav-icon">📈</span><span
+                        class="nav-label">Model Performance</span></a>
+                <a href="reports.html" class="nav-link"><span class="nav-icon">📄</span><span
+                        class="nav-label">Reports</span></a>
+                <div class="nav-section">System</div>
+                <a href="settings.html" class="nav-link"><span class="nav-icon">⚙️</span><span
+                        class="nav-label">Settings</span></a>
+            </nav>
+            <div class="sidebar-footer">
+                <button class="sidebar-toggle" id="sidebarToggle">
+                    <span class="nav-icon">◀</span><span>Collapse</span>
+                </button>
+            </div>
+        </aside>
+
+        <main class="main-content" id="mainContent">
+            <header class="navbar">
+                <div class="navbar-left">
+                    <div class="page-breadcrumb">Dashboard / <strong>Upload & Predict</strong></div>
+                </div>
+                <div class="navbar-right">
+                    <div class="navbar-clock" id="navClock"></div>
+                    <div class="dropdown">
+                        <div class="user-avatar" data-dropdown="userMenu">
+                            <div class="avatar-img" id="avatarInitial">D</div>
+                            <div><span class="avatar-name" id="userName">User</span></div>
+                        </div>
+                        <div class="dropdown-menu hidden" id="userMenu">
+                            <div class="dropdown-item" onclick="toggleTheme()">🌓 Toggle Theme</div>
+                            <div class="dropdown-divider"></div>
+                            <div class="dropdown-item" onclick="logout()" style="color:var(--danger)">🚪 Sign Out</div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="page-body">
+                <div class="page-header">
+                    <h1>🔬 Upload & Predict</h1>
+                    <p>Upload a mulberry leaf image for AI-powered disease detection and quality grading</p>
+                </div>
+
+                <!-- Steps bar -->
+                <div class="steps-bar">
+                    <div class="step active" id="step1">
+                        <div class="step-dot">1</div>
+                        <span class="step-label">Upload Image</span>
+                    </div>
+                    <div class="step-line" id="line1"></div>
+                    <div class="step" id="step2">
+                        <div class="step-dot">2</div>
+                        <span class="step-label">AI Analysis</span>
+                    </div>
+                    <div class="step-line" id="line2"></div>
+                    <div class="step" id="step3">
+                        <div class="step-dot">3</div>
+                        <span class="step-label">View Result</span>
+                    </div>
+                </div>
+
+                <div class="predict-layout">
+                    <!-- Upload Column -->
+                    <div>
+                        <div class="upload-zone" id="dropZone">
+                            <input type="file" id="fileInput" accept=".jpg,.jpeg,.png,.webp">
+                            <div class="upload-zone-icon">🍀</div>
+                            <h3>Drop Leaf Image Here</h3>
+                            <p>Drag and drop a mulberry leaf photograph</p>
+                            <label for="fileInput" class="upload-browse-btn">📁 Browse Files</label>
+                            <p class="upload-formats">Supported: JPG, JPEG, PNG &nbsp;|&nbsp; Max 10 MB</p>
+                        </div>
+
+                        <!-- Tips -->
+                        <div class="card tips-card">
+                            <div class="card-header"><span class="card-title">📌 Tips for Best Results</span></div>
+                            <div class="card-body">
+                                <div class="tip-item"><span class="tip-icon">📷</span>Use a clear, well-lit photo of a
+                                    single leaf</div>
+                                <div class="tip-item"><span class="tip-icon">🌿</span>Ensure the leaf fills most of the
+                                    frame</div>
+                                <div class="tip-item"><span class="tip-icon">🚫</span>Avoid blurry or overexposed images
+                                </div>
+                                <div class="tip-item"><span class="tip-icon">📐</span>Horizontal or vertical orientation
+                                    both work</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Preview Column -->
+                    <div class="preview-panel">
+                        <!-- File info bar (hidden until file chosen) -->
+                        <div class="file-info-bar hidden" id="fileInfo">
+                            <span>🖼️</span>
+                            <span class="file-name" id="fileName">—</span>
+                            <span class="file-size" id="fileSize">—</span>
+                            <span class="file-remove" id="fileRemove" title="Remove">✕</span>
+                        </div>
+
+                        <!-- Image preview with loader -->
+                        <div id="imagePreviewWrap">
+                            <div class="preview-placeholder" id="previewPlaceholder">
+                                <div class="preview-placeholder-icon">🍃</div>
+                                <p style="margin-top:12px;font-size:14px;">Image preview will appear here</p>
+                            </div>
+                            <img id="previewImg" style="display:none" alt="Leaf preview">
+
+                            <!-- Loader overlay -->
+                            <div class="loader-overlay hidden" id="loaderOverlay">
+                                <div class="spinner"></div>
+                                <ul class="loader-steps">
+                                    <li class="loader-step" id="ls1"><span class="loader-step-dot"></span>Uploading
+                                        image to server...</li>
+                                    <li class="loader-step" id="ls2"><span class="loader-step-dot"></span>Preprocessing
+                                        to 224 × 224 px...</li>
+                                    <li class="loader-step" id="ls3"><span class="loader-step-dot"></span>Running
+                                        MobileNetV2 model...</li>
+                                    <li class="loader-step" id="ls4"><span class="loader-step-dot"></span>Computing
+                                        confidence scores...</li>
+                                    <li class="loader-step" id="ls5"><span class="loader-step-dot"></span>Generating
+                                        recommendation...</li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <!-- Predict button -->
+                        <button class="predict-btn" id="predictBtn" disabled>
+                            🔬 Predict Disease
+                        </button>
+
+                        <button class="btn btn-secondary" id="clearBtn" style="width:100%">
+                            🗑️ Clear &amp; Upload Another
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <script src="app.js"></script>
+    <script>
+        requireAuth();
+        const user = getUser();
+        const avatarEl = document.getElementById('avatarInitial');
+        if (avatarEl) avatarEl.textContent = user[0].toUpperCase();
+
+        let selectedFile = null;
+
+        // Drag & drop
+        const dropZone = document.getElementById('dropZone');
+        const fileInput = document.getElementById('fileInput');
+
+        dropZone.addEventListener('dragover', (e) => { e.preventDefault(); dropZone.classList.add('dragover'); });
+        dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+        dropZone.addEventListener('drop', (e) => {
+            e.preventDefault(); dropZone.classList.remove('dragover');
+            const file = e.dataTransfer.files[0];
+            if (file) handleFile(file);
+        });
+        fileInput.addEventListener('change', () => { if (fileInput.files[0]) handleFile(fileInput.files[0]); });
+
+        function handleFile(file) {
+            const allowed = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp'];
+            if (!allowed.includes(file.type)) {
+                showToast('Invalid file type. Use JPG, JPEG, or PNG.', 'error'); return;
+            }
+            if (file.size > 10 * 1024 * 1024) {
+                showToast('File too large. Max 10 MB.', 'error'); return;
+            }
+            selectedFile = file;
+
+            // Show file info
+            document.getElementById('fileInfo').classList.remove('hidden');
+            document.getElementById('fileName').textContent = file.name;
+            document.getElementById('fileSize').textContent = (file.size / 1024).toFixed(1) + ' KB';
+
+            // Preview
+            const reader = new FileReader();
+            reader.onload = e => {
+                document.getElementById('previewPlaceholder').style.display = 'none';
+                const img = document.getElementById('previewImg');
+                img.src = e.target.result;
+                img.style.display = 'block';
+            };
+            reader.readAsDataURL(file);
+
+            document.getElementById('predictBtn').disabled = false;
+
+            // Mark step 1 done
+            document.getElementById('step1').classList.remove('active');
+            document.getElementById('step1').classList.add('done');
+            document.getElementById('step2').classList.add('active');
+        }
+
+        document.getElementById('fileRemove').addEventListener('click', clearAll);
+        document.getElementById('clearBtn').addEventListener('click', clearAll);
+
+        function clearAll() {
+            selectedFile = null; fileInput.value = '';
+            document.getElementById('fileInfo').classList.add('hidden');
+            document.getElementById('previewImg').style.display = 'none';
+            document.getElementById('previewPlaceholder').style.display = '';
+            document.getElementById('predictBtn').disabled = true;
+            ['step1', 'step2', 'step3'].forEach(s => { document.getElementById(s).classList.remove('done', 'active'); });
+            document.getElementById('step1').classList.add('active');
+            ['line1', 'line2'].forEach(l => document.getElementById(l).classList.remove('done'));
+            document.getElementById('loaderOverlay').classList.add('hidden');
+        }
+
+        // Predict
+        document.getElementById('predictBtn').addEventListener('click', async () => {
+            if (!selectedFile) return;
+            const overlay = document.getElementById('loaderOverlay');
+            overlay.classList.remove('hidden');
+            document.getElementById('predictBtn').disabled = true;
+
+            const steps = ['ls1', 'ls2', 'ls3', 'ls4', 'ls5'];
+            let si = 0;
+            function activateStep() {
+                if (si > 0) { document.getElementById(steps[si - 1]).classList.remove('active'); document.getElementById(steps[si - 1]).classList.add('done'); }
+                if (si < steps.length) { document.getElementById(steps[si]).classList.add('active'); si++; }
+            }
+            activateStep();
+            const loaderInterval = setInterval(activateStep, 700);
+
+            try {
+                const formData = new FormData();
+                formData.append('file', selectedFile);
+
+                const res = await fetch(`${API_BASE}/api/predict`, { method: 'POST', body: formData });
+                const data = await res.json();
+
+                clearInterval(loaderInterval);
+
+                if (res.ok) {
+                    sessionStorage.setItem('mld_result', JSON.stringify(data));
+                    document.getElementById('step2').classList.remove('active');
+                    document.getElementById('step2').classList.add('done');
+                    document.getElementById('line1').classList.add('done');
+                    document.getElementById('step3').classList.add('active');
+                    document.getElementById('line2').classList.add('done');
+                    showToast('Prediction complete! Redirecting...', 'success');
+                    setTimeout(() => { window.location.href = 'result.html'; }, 1200);
+                } else {
+                    overlay.classList.add('hidden');
+                    document.getElementById('predictBtn').disabled = false;
+                    showToast(data.error || 'Prediction failed.', 'error');
+                }
+            } catch (err) {
+                clearInterval(loaderInterval);
+                overlay.classList.add('hidden');
+                document.getElementById('predictBtn').disabled = false;
+                showToast('Backend offline. Please start the Flask server.', 'error');
+            }
+        });
+    </script>
+</body>
+
+</html>

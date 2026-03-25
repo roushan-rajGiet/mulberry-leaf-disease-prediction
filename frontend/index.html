@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MLD Predict — Sign In</title>
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body {
+      display: flex;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Left Panel */
+    .login-left {
+      flex: 1;
+      background:
+        linear-gradient(135deg, rgba(15, 36, 25, 0.88) 0%, rgba(30, 126, 74, 0.72) 100%),
+        url('https://images.unsplash.com/photo-1518495973542-4542c06a5843?w=1400&q=80') center/cover no-repeat;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 48px;
+      color: white;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .login-left::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(ellipse at 30% 70%, rgba(76, 175, 80, 0.25) 0%, transparent 60%);
+    }
+
+    .brand-logo {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .brand-icon {
+      width: 48px;
+      height: 48px;
+      background: rgba(255, 255, 255, 0.18);
+      border: 1.5px solid rgba(255, 255, 255, 0.3);
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      backdrop-filter: blur(8px);
+    }
+
+    .brand-name {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.3px;
+    }
+
+    .brand-name span {
+      color: #a5f3c0;
+    }
+
+    .brand-tagline {
+      font-size: 12px;
+      opacity: 0.7;
+      font-weight: 400;
+      margin-top: 2px;
+    }
+
+    .hero-text {
+      position: relative;
+      z-index: 1;
+    }
+
+    .hero-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 24px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.03em;
+      margin-bottom: 20px;
+      backdrop-filter: blur(6px);
+    }
+
+    .hero-tag span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #4ade80;
+      display: inline-block;
+    }
+
+    .hero-text h1 {
+      font-size: 40px;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.5px;
+      margin-bottom: 16px;
+    }
+
+    .hero-text h1 em {
+      font-style: normal;
+      color: #86efac;
+    }
+
+    .hero-text p {
+      font-size: 15px;
+      opacity: 0.8;
+      max-width: 400px;
+      line-height: 1.7;
+    }
+
+    .features-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      position: relative;
+      z-index: 1;
+      margin-top: 32px;
+    }
+
+    .feature-pill {
+      background: rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 12px;
+      padding: 12px 16px;
+      font-size: 13px;
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .feature-pill-icon {
+      font-size: 20px;
+    }
+
+    .stats-row {
+      display: flex;
+      gap: 32px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .stat-mini {
+      line-height: 1.3;
+    }
+
+    .stat-mini-value {
+      font-size: 26px;
+      font-weight: 800;
+      color: #86efac;
+    }
+
+    .stat-mini-label {
+      font-size: 12px;
+      opacity: 0.7;
+    }
+
+    /* Right Panel */
+    .login-right {
+      width: 480px;
+      min-width: 420px;
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 56px 52px;
+      overflow-y: auto;
+    }
+
+    .login-header {
+      margin-bottom: 36px;
+    }
+
+    .login-header h2 {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+
+    .login-header p {
+      font-size: 14px;
+      color: var(--text-muted);
+    }
+
+    .social-login {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .social-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px;
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius-md);
+      font-size: 13.5px;
+      font-weight: 600;
+      background: var(--surface);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .social-btn:hover {
+      background: var(--bg);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      color: var(--text-muted);
+      font-size: 12.5px;
+      margin-bottom: 24px;
+    }
+
+    .divider::before,
+    .divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    .pw-wrap {
+      position: relative;
+    }
+
+    .pw-wrap .form-input {
+      padding-right: 46px;
+    }
+
+    .pw-toggle {
+      position: absolute;
+      right: 14px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: none;
+      font-size: 17px;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: var(--transition);
+    }
+
+    .pw-toggle:hover {
+      color: var(--primary);
+    }
+
+    .form-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .checkbox-label input {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--primary);
+    }
+
+    .forgot-link {
+      font-size: 13px;
+      color: var(--primary);
+      font-weight: 600;
+    }
+
+    .forgot-link:hover {
+      text-decoration: underline;
+    }
+
+    .login-btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: var(--radius-md);
+      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      color: white;
+      font-size: 15px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: var(--transition);
+      box-shadow: 0 4px 18px rgba(30, 126, 74, 0.3);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .login-btn:hover {
+      background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+      box-shadow: 0 8px 28px rgba(30, 126, 74, 0.4);
+      transform: translateY(-1px);
+    }
+
+    .demo-btn {
+      width: 100%;
+      padding: 12px;
+      border-radius: var(--radius-md);
+      background: var(--accent-soft);
+      color: var(--primary);
+      font-size: 14px;
+      font-weight: 600;
+      border: 1.5px dashed var(--primary);
+      cursor: pointer;
+      transition: var(--transition);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .demo-btn:hover {
+      background: var(--primary);
+      color: white;
+    }
+
+    .login-footer {
+      margin-top: 28px;
+      text-align: center;
+      font-size: 13.5px;
+      color: var(--text-muted);
+    }
+
+    .login-footer a {
+      color: var(--primary);
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .login-footer a:hover {
+      text-decoration: underline;
+    }
+
+    /* Registration Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.5);
+      z-index: 2000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .reg-modal {
+      background: var(--surface);
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      padding: 36px 40px;
+      width: 420px;
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.2);
+      position: relative;
+    }
+
+    .reg-modal h3 {
+      font-size: 22px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+
+    .reg-modal>p {
+      font-size: 13.5px;
+      color: var(--text-muted);
+      margin-bottom: 24px;
+    }
+
+    .reg-close {
+      position: absolute;
+      top: 16px;
+      right: 18px;
+      font-size: 20px;
+      background: none;
+      cursor: pointer;
+      color: var(--text-muted);
+      line-height: 1;
+    }
+
+    .reg-close:hover {
+      color: var(--text-primary);
+    }
+
+    .reg-success {
+      background: var(--accent-soft);
+      border: 1px solid var(--primary);
+      border-radius: 10px;
+      padding: 12px 16px;
+      font-size: 13px;
+      color: var(--primary);
+      margin-bottom: 18px;
+      display: none;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .error-msg {
+      background: var(--danger-soft);
+      border: 1px solid var(--danger);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      font-size: 13px;
+      color: #b91c1c;
+      margin-bottom: 16px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    @media (max-width: 900px) {
+      .login-left {
+        display: none;
+      }
+
+      .login-right {
+        width: 100%;
+        min-width: unset;
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="login-left">
+    <div class="brand-logo">
+      <div class="brand-icon">🍃</div>
+      <div>
+        <div class="brand-name">MLD<span>Predict</span></div>
+        <div class="brand-tagline">AI Agricultural Intelligence</div>
+      </div>
+    </div>
+
+    <div class="hero-text">
+      <div class="hero-tag"><span></span> Powered by MobileNetV2 Deep Learning</div>
+      <h1>Mulberry Leaf Disease <em>Detection</em> & Quality Prediction</h1>
+      <p>An enterprise-grade AI system that analyzes mulberry leaf images to predict disease status, quality grade, and
+        feeding recommendations for silkworm farming.</p>
+
+      <div class="features-grid">
+        <div class="feature-pill"><span class="feature-pill-icon">🔬</span>Deep CNN Analysis</div>
+        <div class="feature-pill"><span class="feature-pill-icon">⚡</span>Real-time Inference</div>
+        <div class="feature-pill"><span class="feature-pill-icon">📊</span>Analytics Dashboard</div>
+        <div class="feature-pill"><span class="feature-pill-icon">📄</span>PDF Report Export</div>
+      </div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-mini">
+        <div class="stat-mini-value">94.55%</div>
+        <div class="stat-mini-label">Test Accuracy</div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-mini-value">3</div>
+        <div class="stat-mini-label">Disease Classes</div>
+      </div>
+      <div class="stat-mini">
+        <div class="stat-mini-value">224px</div>
+        <div class="stat-mini-label">Model Input Size</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="login-right">
+    <div class="login-header">
+      <h2>Welcome back 👋</h2>
+      <p>Sign in to your MLD Predict account to continue</p>
+    </div>
+
+    <div id="errorMsg" class="error-msg hidden">
+      <span>⚠️</span> <span id="errorText">Invalid email or password.</span>
+    </div>
+
+    <form id="loginForm">
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input id="email" type="email" class="form-input" placeholder="admin@mld.ai" required autocomplete="email">
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        <div class="pw-wrap">
+          <input id="password" type="password" class="form-input" placeholder="Enter your password" required
+            autocomplete="current-password">
+          <button type="button" class="pw-toggle" id="pwToggle" title="Toggle password">👁️</button>
+        </div>
+      </div>
+
+      <div class="form-row">
+        <label class="checkbox-label">
+          <input type="checkbox" checked> Remember me
+        </label>
+        <a href="#" class="forgot-link">Forgot password?</a>
+      </div>
+
+      <button type="submit" class="login-btn" id="signInBtn">
+        <span id="btnText">🔐 Sign In</span>
+      </button>
+    </form>
+
+    <button class="demo-btn" id="demoBtn">
+      🧪 Continue as Demo User
+    </button>
+
+    <div class="login-footer">
+      Don't have an account? <a onclick="openRegModal()">Create Account</a><br><br>
+      <small style="opacity:0.6">Demo: demo@mld.ai / demo123 &nbsp;|&nbsp; admin@mld.ai / admin123</small>
+    </div>
+  </div>
+
+  <script>
+    // Theme
+    const theme = localStorage.getItem('mld_theme') || 'light';
+    document.documentElement.setAttribute('data-theme', theme);
+
+    // Already logged in
+    if (sessionStorage.getItem('mld_token')) {
+      window.location.href = 'dashboard.html';
+    }
+
+    // Password toggle
+    document.getElementById('pwToggle').addEventListener('click', () => {
+      const pw = document.getElementById('password');
+      pw.type = pw.type === 'password' ? 'text' : 'password';
+    });
+
+    // Login form
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const btn = document.getElementById('signInBtn');
+      const btnText = document.getElementById('btnText');
+      btn.disabled = true;
+      btnText.textContent = '⏳ Signing in...';
+
+      const email = document.getElementById('email').value.trim().toLowerCase();
+      const password = document.getElementById('password').value;
+
+      try {
+        const res = await fetch('http://localhost:5000/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+
+        // If the server returns a non-200 status (like 401 Invalid Credentials for registered users)
+        // we throw an error here so the catch block handles checking localStorage!
+        if (!res.ok) {
+          throw new Error('API Login Failed');
+        }
+
+        const data = await res.json();
+        sessionStorage.setItem('mld_token', data.token);
+        sessionStorage.setItem('mld_user', data.user);
+        if (email === 'admin@mld.ai') {
+          sessionStorage.setItem('mld_role', 'admin');
+          window.location.href = 'admin.html';
+        } else {
+          window.location.href = 'dashboard.html';
+        }
+      } catch (err) {
+        // Fallback local auth (checks localStorage registered users)
+        const users = JSON.parse(localStorage.getItem('mld_users') || '{}');
+        if (email === 'admin@mld.ai' && password === 'admin123') {
+          sessionStorage.setItem('mld_token', 'admin-token');
+          sessionStorage.setItem('mld_user', 'admin');
+          sessionStorage.setItem('mld_role', 'admin');
+          window.location.href = 'admin.html';
+        } else if (email === 'demo@mld.ai' && password === 'demo123') {
+          sessionStorage.setItem('mld_token', 'demo-token');
+          sessionStorage.setItem('mld_user', 'demo');
+          window.location.href = 'dashboard.html';
+        } else if (users[email] && users[email].password === password) {
+          sessionStorage.setItem('mld_token', 'user-token');
+          sessionStorage.setItem('mld_user', users[email].name || email.split('@')[0]);
+          window.location.href = 'dashboard.html';
+        } else {
+          showError('Invalid email or password.');
+        }
+      } finally {
+        btn.disabled = false;
+        btnText.textContent = '🔐 Sign In';
+      }
+    });
+
+    // Demo user
+    document.getElementById('demoBtn').addEventListener('click', () => {
+      sessionStorage.setItem('mld_token', 'demo-token');
+      sessionStorage.setItem('mld_user', 'demo');
+      window.location.href = 'dashboard.html';
+    });
+
+    function showError(msg) {
+      const el = document.getElementById('errorMsg');
+      document.getElementById('errorText').textContent = msg;
+      el.classList.remove('hidden');
+      setTimeout(() => el.classList.add('hidden'), 5000);
+    }
+
+    /* ---- Registration Modal ---- */
+    function openRegModal() {
+      document.getElementById('regModal').classList.remove('hidden');
+    }
+    function closeRegModal() {
+      document.getElementById('regModal').classList.add('hidden');
+      document.getElementById('regSuccess').style.display = 'none';
+      document.getElementById('regError').classList.add('hidden');
+      ['regName', 'regEmail', 'regPass', 'regPass2'].forEach(id => document.getElementById(id).value = '');
+    }
+  </script>
+
+  <!-- Registration Modal — placed BEFORE </body> so JS below can find it -->
+  <div class="modal-overlay hidden" id="regModal">
+    <div class="reg-modal">
+      <button class="reg-close" onclick="closeRegModal()">✕</button>
+      <h3>Create Account 🍃</h3>
+      <p>Join MLD Predict — analyze mulberry leaf health with AI.</p>
+
+      <div class="reg-success" id="regSuccess">✅ Account created! You can now sign in.</div>
+
+      <div id="regError" class="error-msg hidden">
+        <span>⚠️</span> <span id="regErrorText">Please fill all fields.</span>
+      </div>
+
+      <form id="regForm" novalidate>
+        <div class="form-group">
+          <label class="form-label">Full Name</label>
+          <input id="regName" type="text" class="form-input" placeholder="e.g. Raj Kumar" autocomplete="name">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Email Address</label>
+          <input id="regEmail" type="email" class="form-input" placeholder="you@example.com" autocomplete="email">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Password</label>
+          <input id="regPass" type="password" class="form-input" placeholder="Minimum 6 characters"
+            autocomplete="new-password">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Confirm Password</label>
+          <input id="regPass2" type="password" class="form-input" placeholder="Re-enter password"
+            autocomplete="new-password">
+        </div>
+        <button type="submit" class="login-btn" style="margin-top:4px">
+          🚀 Create My Account
+        </button>
+      </form>
+
+      <div style="text-align:center;margin-top:16px;font-size:13px;color:var(--text-muted)">
+        Already have an account? <a onclick="closeRegModal()"
+          style="color:var(--primary);font-weight:600;cursor:pointer">Sign In</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Registration logic — runs AFTER the modal HTML exists in DOM -->
+  <script>
+    document.getElementById('regForm').addEventListener('submit', function (e) {
+      e.preventDefault();
+      const name = document.getElementById('regName').value.trim();
+      const email = document.getElementById('regEmail').value.trim().toLowerCase();
+      const pass = document.getElementById('regPass').value;
+      const pass2 = document.getElementById('regPass2').value;
+
+      const regErr = document.getElementById('regError');
+      const regErrTxt = document.getElementById('regErrorText');
+
+      function showRegErr(msg) {
+        regErrTxt.textContent = msg;
+        regErr.classList.remove('hidden');
+      }
+
+      regErr.classList.add('hidden');
+
+      if (!name) { showRegErr('Full name is required.'); return; }
+      if (!email) { showRegErr('Email address is required.'); return; }
+      if (!pass) { showRegErr('Password is required.'); return; }
+      if (pass.length < 6) { showRegErr('Password must be at least 6 characters.'); return; }
+      if (pass !== pass2) { showRegErr('Passwords do not match.'); return; }
+
+      // Reserved accounts
+      if (email === 'admin@mld.ai' || email === 'demo@mld.ai') {
+        showRegErr('This email is reserved. Please use a different email.'); return;
+      }
+
+      // Load existing users
+      const users = JSON.parse(localStorage.getItem('mld_users') || '{}');
+
+      // Duplicate check
+      if (users[email]) {
+        showRegErr('An account with this email already exists. Please sign in.'); return;
+      }
+
+      // Save new user
+      users[email] = { name: name, password: pass, role: 'user' };
+      localStorage.setItem('mld_users', JSON.stringify(users));
+
+      // Show success & auto-close
+      const successEl = document.getElementById('regSuccess');
+      successEl.textContent = '✅ Account created for ' + name + '! You can now sign in.';
+      successEl.style.display = 'flex';
+      setTimeout(closeRegModal, 2800);
+    });
+
+    // Close on backdrop click
+    document.getElementById('regModal').addEventListener('click', function (e) {
+      if (e.target === e.currentTarget) closeRegModal();
+    });
+  </script>
+</body>
+
+</html>

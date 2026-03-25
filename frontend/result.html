@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prediction Result — MLD Predict</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        .result-layout {
+            display: grid;
+            grid-template-columns: 1fr 360px;
+            gap: 24px;
+        }
+
+        .result-main {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        /* Image preview */
+        .result-image-card {
+            border-radius: var(--radius-lg);
+            overflow: hidden;
+            border: 2px solid var(--border);
+        }
+
+        .result-image-card img {
+            width: 100%;
+            max-height: 340px;
+            object-fit: cover;
+        }
+
+        .result-img-caption {
+            padding: 10px 16px;
+            background: var(--bg);
+            border-top: 1px solid var(--border);
+            font-size: 12.5px;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        /* Result card */
+        .result-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            box-shadow: var(--shadow-md);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .result-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        }
+
+        .result-card.healthy::before {
+            background: linear-gradient(90deg, #1e7e4a, #4caf50);
+        }
+
+        .result-card.leaf-spot::before {
+            background: linear-gradient(90deg, #f59e0b, #fbbf24);
+        }
+
+        .result-card.leaf-rust::before {
+            background: linear-gradient(90deg, #ef4444, #f87171);
+        }
+
+        .result-class-row {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .result-class-icon {
+            font-size: 44px;
+        }
+
+        .result-class-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+        }
+
+        .result-class-name {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--text-primary);
+            line-height: 1.1;
+        }
+
+        /* Confidence */
+        .conf-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 8px;
+        }
+
+        .conf-label {
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--text-secondary);
+        }
+
+        .conf-value {
+            font-size: 20px;
+            font-weight: 800;
+            color: var(--primary);
+        }
+
+        /* Quality & Status badges */
+        .result-badges {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 18px;
+        }
+
+        .result-badge-large {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            padding: 12px 20px;
+            border-radius: var(--radius-md);
+            flex: 1;
+            min-width: 120px;
+        }
+
+        .rb-label {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            opacity: 0.75;
+        }
+
+        .rb-value {
+            font-size: 16px;
+            font-weight: 800;
+        }
+
+        .rb-green {
+            background: var(--accent-soft);
+            color: var(--primary);
+        }
+
+        .rb-yellow {
+            background: var(--warning-soft);
+            color: #b45309;
+        }
+
+        .rb-red {
+            background: var(--danger-soft);
+            color: #b91c1c;
+        }
+
+        /* Scores breakdown */
+        .scores-section {
+            margin-top: 20px;
+        }
+
+        .score-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .score-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            width: 90px;
+            flex-shrink: 0;
+        }
+
+        .score-bar-wrap {
+            flex: 1;
+            background: var(--bg);
+            border-radius: 10px;
+            height: 10px;
+            overflow: hidden;
+        }
+
+        .score-bar-fill {
+            height: 100%;
+            border-radius: 10px;
+            transition: width 1s ease;
+        }
+
+        .score-val {
+            font-size: 13px;
+            font-weight: 700;
+            width: 46px;
+            text-align: right;
+        }
+
+        /* Recommendation */
+        .rec-box {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            padding: 16px;
+            border-radius: var(--radius-md);
+            margin-top: 18px;
+        }
+
+        .rec-box.green {
+            background: var(--accent-soft);
+            border: 1px solid rgba(30, 126, 74, 0.25);
+        }
+
+        .rec-box.yellow {
+            background: var(--warning-soft);
+            border: 1px solid rgba(245, 158, 11, 0.25);
+        }
+
+        .rec-box.red {
+            background: var(--danger-soft);
+            border: 1px solid rgba(239, 68, 68, 0.25);
+        }
+
+        .rec-icon {
+            font-size: 28px;
+        }
+
+        .rec-title {
+            font-size: 13px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .rec-text {
+            font-size: 13.5px;
+            line-height: 1.6;
+        }
+
+        /* Timestamp */
+        .result-meta {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            font-size: 12px;
+            color: var(--text-muted);
+            padding-top: 16px;
+            margin-top: 16px;
+            border-top: 1px solid var(--border);
+        }
+
+        /* Sidebar info panel */
+        .info-panel {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .model-info-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 13.5px;
+        }
+
+        .model-info-item:last-child {
+            border-bottom: none;
+        }
+
+        .mi-label {
+            color: var(--text-muted);
+            font-weight: 500;
+        }
+
+        .mi-value {
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .mi-value.green {
+            color: var(--primary);
+        }
+
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        @media(max-width:900px) {
+            .result-layout {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-icon">🍃</div>
+                <div class="logo-text">MLD<span>Predict</span><span class="logo-sub">AI Disease Detection</span></div>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">Main</div>
+                <a href="dashboard.html" class="nav-link"><span class="nav-icon">🏠</span><span
+                        class="nav-label">Dashboard</span></a>
+                <a href="predict.html" class="nav-link active"><span class="nav-icon">🔬</span><span
+                        class="nav-label">Upload & Predict</span></a>
+                <a href="history.html" class="nav-link"><span class="nav-icon">📋</span><span
+                        class="nav-label">Prediction History</span></a>
+                <div class="nav-section">Analytics</div>
+                <a href="performance.html" class="nav-link"><span class="nav-icon">📈</span><span
+                        class="nav-label">Model Performance</span></a>
+                <a href="reports.html" class="nav-link"><span class="nav-icon">📄</span><span
+                        class="nav-label">Reports</span></a>
+                <div class="nav-section">System</div>
+                <a href="settings.html" class="nav-link"><span class="nav-icon">⚙️</span><span
+                        class="nav-label">Settings</span></a>
+            </nav>
+            <div class="sidebar-footer">
+                <button class="sidebar-toggle" id="sidebarToggle"><span
+                        class="nav-icon">◀</span><span>Collapse</span></button>
+            </div>
+        </aside>
+
+        <main class="main-content" id="mainContent">
+            <header class="navbar">
+                <div class="navbar-left">
+                    <div class="page-breadcrumb">Dashboard / Upload & Predict / <strong>Result</strong></div>
+                </div>
+                <div class="navbar-right">
+                    <div class="navbar-clock" id="navClock"></div>
+                    <div class="dropdown">
+                        <div class="user-avatar" data-dropdown="userMenu">
+                            <div class="avatar-img" id="avatarInitial">D</div>
+                        </div>
+                        <div class="dropdown-menu hidden" id="userMenu">
+                            <div class="dropdown-item" onclick="toggleTheme()">🌓 Toggle Theme</div>
+                            <div class="dropdown-divider"></div>
+                            <div class="dropdown-item" onclick="logout()" style="color:var(--danger)">🚪 Sign Out</div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="page-body">
+                <div class="page-header" style="display:flex;align-items:center;justify-content:space-between">
+                    <div>
+                        <h1>🧾 Prediction Result</h1>
+                        <p>Detailed analysis and quality grading for your mulberry leaf image</p>
+                    </div>
+                    <a href="predict.html" class="btn btn-secondary">🔄 Analyze Another</a>
+                </div>
+
+                <!-- No result guard -->
+                <div id="noResultState" class="empty-state hidden">
+                    <div class="empty-state-icon">🍃</div>
+                    <h3>No Prediction Result</h3>
+                    <p>Please upload and analyze a leaf image first.</p>
+                    <a href="predict.html" class="btn btn-primary" style="margin-top:16px;display:inline-flex">🔬 Go to
+                        Predict</a>
+                </div>
+
+                <div id="resultContent" class="result-layout hidden">
+                    <!-- Main Result -->
+                    <div class="result-main">
+                        <!-- Image -->
+                        <div class="result-image-card">
+                            <img id="resultImage" src="" alt="Analyzed leaf">
+                            <div class="result-img-caption">
+                                <span>📷 Analyzed leaf image — MobileNetV2 input</span>
+                                <span id="imgId"></span>
+                            </div>
+                        </div>
+
+                        <!-- Result Card -->
+                        <div class="result-card" id="resultCard">
+                            <div class="result-class-row">
+                                <span class="result-class-icon" id="resultIcon">🍃</span>
+                                <div>
+                                    <div class="result-class-label">Predicted Class</div>
+                                    <div class="result-class-name" id="resultClass">—</div>
+                                </div>
+                                <div style="margin-left:auto"><span class="badge" id="statusBadge"></span></div>
+                            </div>
+
+                            <div class="conf-row">
+                                <span class="conf-label">Confidence Score</span>
+                                <span class="conf-value" id="confValue">—</span>
+                            </div>
+                            <div class="progress-bar-wrap">
+                                <div class="progress-bar-fill" id="confBar" style="width:0%"></div>
+                            </div>
+
+                            <!-- Quality & Status -->
+                            <div class="result-badges">
+                                <div class="result-badge-large" id="qualityBadge">
+                                    <span class="rb-label">Quality Grade</span>
+                                    <span class="rb-value" id="qualityValue">—</span>
+                                </div>
+                                <div class="result-badge-large rb-blue"
+                                    style="background:var(--info-soft);color:#1d4ed8">
+                                    <span class="rb-label">Analysis ID</span>
+                                    <span class="rb-value" id="predId">—</span>
+                                </div>
+                            </div>
+
+                            <!-- All class scores -->
+                            <div class="scores-section">
+                                <div
+                                    style="font-size:13px;font-weight:700;color:var(--text-secondary);margin-bottom:10px">
+                                    All Class Scores</div>
+                                <div class="score-row">
+                                    <span class="score-label">Healthy</span>
+                                    <div class="score-bar-wrap">
+                                        <div class="score-bar-fill" id="scoreHealthy"
+                                            style="width:0%;background:#1e7e4a"></div>
+                                    </div>
+                                    <span class="score-val" id="scoreHealthyVal">0%</span>
+                                </div>
+                                <div class="score-row">
+                                    <span class="score-label">Leaf Rust</span>
+                                    <div class="score-bar-wrap">
+                                        <div class="score-bar-fill" id="scoreRust" style="width:0%;background:#ef4444">
+                                        </div>
+                                    </div>
+                                    <span class="score-val" id="scoreRustVal">0%</span>
+                                </div>
+                                <div class="score-row">
+                                    <span class="score-label">Leaf Spot</span>
+                                    <div class="score-bar-wrap">
+                                        <div class="score-bar-fill" id="scoreSpot" style="width:0%;background:#f59e0b">
+                                        </div>
+                                    </div>
+                                    <span class="score-val" id="scoreSpotVal">0%</span>
+                                </div>
+                            </div>
+
+                            <!-- Recommendation -->
+                            <div class="rec-box" id="recBox">
+                                <span class="rec-icon" id="recIcon">💡</span>
+                                <div>
+                                    <div class="rec-title" id="recTitle">Recommendation</div>
+                                    <div class="rec-text" id="recText">—</div>
+                                </div>
+                            </div>
+
+                            <!-- Meta -->
+                            <div class="result-meta">
+                                <span>🕒 <strong id="tsValue">—</strong></span>
+                                <span>|</span>
+                                <span>🤖 Model: MobileNetV2</span>
+                                <span>|</span>
+                                <span>📐 Input: 224 × 224 px</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Sidebar -->
+                    <div class="info-panel">
+                        <!-- Actions -->
+                        <div class="card">
+                            <div class="card-header"><span class="card-title">⚡ Actions</span></div>
+                            <div class="card-body">
+                                <div class="action-buttons">
+                                    <button class="btn btn-primary" id="downloadPdfBtn">📄 Download PDF Report</button>
+                                    <a href="predict.html" class="btn btn-secondary" style="text-align:center">🔬
+                                        Analyze Another Leaf</a>
+                                    <a href="history.html" class="btn btn-secondary" style="text-align:center">📋 View
+                                        History</a>
+                                    <a href="dashboard.html" class="btn btn-secondary" style="text-align:center">🏠
+                                        Dashboard</a>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Model Info -->
+                        <div class="card">
+                            <div class="card-header"><span class="card-title">🤖 Model Information</span></div>
+                            <div class="card-body" style="padding:12px 20px">
+                                <div class="model-info-item"><span class="mi-label">Architecture</span><span
+                                        class="mi-value">MobileNetV2</span></div>
+                                <div class="model-info-item"><span class="mi-label">Input Size</span><span
+                                        class="mi-value">224 × 224</span></div>
+                                <div class="model-info-item"><span class="mi-label">Classes</span><span
+                                        class="mi-value">3</span></div>
+                                <div class="model-info-item"><span class="mi-label">Test Accuracy</span><span
+                                        class="mi-value green">94.55%</span></div>
+                                <div class="model-info-item"><span class="mi-label">Transfer Learning</span><span
+                                        class="mi-value">ImageNet</span></div>
+                                <div class="model-info-item"><span class="mi-label">Optimizer</span><span
+                                        class="mi-value">Adam</span></div>
+                            </div>
+                        </div>
+
+                        <!-- Quality Guide -->
+                        <div class="card">
+                            <div class="card-header"><span class="card-title">📘 Quality Guide</span></div>
+                            <div class="card-body" style="padding:12px 20px">
+                                <div class="model-info-item">
+                                    <span class="mi-label"><span class="badge badge-healthy">Good</span></span>
+                                    <span style="font-size:12px;color:var(--text-muted);text-align:right">Healthy leaf —
+                                        feed directly</span>
+                                </div>
+                                <div class="model-info-item">
+                                    <span class="mi-label"><span class="badge badge-moderate">Moderate</span></span>
+                                    <span style="font-size:12px;color:var(--text-muted);text-align:right">Leaf Spot —
+                                        use carefully</span>
+                                </div>
+                                <div class="model-info-item">
+                                    <span class="mi-label"><span class="badge badge-poor">Poor</span></span>
+                                    <span style="font-size:12px;color:var(--text-muted);text-align:right">Leaf Rust —
+                                        avoid feeding</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="toast-container"></div>
+    <script src="app.js"></script>
+    <script>
+        requireAuth();
+        const av = document.getElementById('avatarInitial');
+        if (av) av.textContent = getUser()[0].toUpperCase();
+
+        const resultRaw = sessionStorage.getItem('mld_result');
+        if (!resultRaw) {
+            document.getElementById('noResultState').classList.remove('hidden');
+        } else {
+            document.getElementById('resultContent').classList.remove('hidden');
+            const R = JSON.parse(resultRaw);
+
+            // Class configs
+            const cfg = {
+                'Healthy': { icon: '✅', color: 'healthy', statusClass: 'badge-healthy', qualityClass: 'rb-green', recClass: 'green', recIcon: '🌱', recTitle: '✅ Excellent Quality — Safe for Use' },
+                'Leaf Rust': { icon: '🔴', color: 'leaf-rust', statusClass: 'badge-critical', qualityClass: 'rb-red', recClass: 'red', recIcon: '⚠️', recTitle: '🚫 Poor Quality — Not Recommended' },
+                'Leaf Spot': { icon: '🟡', color: 'leaf-spot', statusClass: 'badge-warning', qualityClass: 'rb-yellow', recClass: 'yellow', recIcon: '⚠️', recTitle: '⚡ Moderate Quality — Use with Caution' }
+            };
+            const c = cfg[R.class] || cfg['Healthy'];
+
+            document.getElementById('resultImage').src = R.thumbnail || '';
+            document.getElementById('imgId').textContent = '#' + R.id;
+            document.getElementById('resultCard').className = 'result-card ' + c.color;
+            document.getElementById('resultIcon').textContent = c.icon;
+            document.getElementById('resultClass').textContent = R.class;
+            document.getElementById('statusBadge').textContent = R.status;
+            document.getElementById('statusBadge').className = 'badge ' + c.statusClass;
+            document.getElementById('confValue').textContent = R.confidence.toFixed(2) + '%';
+            document.getElementById('qualityValue').textContent = R.quality;
+            document.getElementById('qualityBadge').className = 'result-badge-large ' + c.qualityClass;
+            document.getElementById('predId').textContent = '#' + R.id;
+            document.getElementById('recBox').className = 'rec-box ' + c.recClass;
+            document.getElementById('recIcon').textContent = c.recIcon;
+            document.getElementById('recTitle').textContent = c.recTitle;
+            document.getElementById('recText').textContent = R.recommendation;
+            document.getElementById('tsValue').textContent = R.timestamp;
+
+            // Animate bars
+            setTimeout(() => {
+                document.getElementById('confBar').style.width = R.confidence.toFixed(1) + '%';
+                if (R.all_scores) {
+                    const hs = R.all_scores['Healthy'] || 0;
+                    const rs = R.all_scores['Leaf Rust'] || 0;
+                    const ss = R.all_scores['Leaf Spot'] || 0;
+                    document.getElementById('scoreHealthy').style.width = hs + '%';
+                    document.getElementById('scoreRust').style.width = rs + '%';
+                    document.getElementById('scoreSpot').style.width = ss + '%';
+                    document.getElementById('scoreHealthyVal').textContent = hs.toFixed(1) + '%';
+                    document.getElementById('scoreRustVal').textContent = rs.toFixed(1) + '%';
+                    document.getElementById('scoreSpotVal').textContent = ss.toFixed(1) + '%';
+                }
+            }, 300);
+        }
+
+        // PDF Export
+        document.getElementById('downloadPdfBtn').addEventListener('click', () => {
+            if (!resultRaw) return;
+            const R = JSON.parse(resultRaw);
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            doc.setFillColor(30, 126, 74);
+            doc.rect(0, 0, 210, 24, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(16); doc.setFont(undefined, 'bold');
+            doc.text('MLD Predict — Leaf Analysis Report', 14, 16);
+
+            doc.setTextColor(30, 30, 30); doc.setFontSize(11);
+            let y = 36;
+            const row = (label, value) => {
+                doc.setFont(undefined, 'bold'); doc.text(label, 14, y);
+                doc.setFont(undefined, 'normal'); doc.text(String(value), 80, y);
+                y += 8;
+            };
+            doc.setFont(undefined, 'bold'); doc.setFontSize(13);
+            doc.text('Prediction Summary', 14, y); y += 10;
+            doc.setFontSize(11);
+            row('Prediction ID:', '#' + R.id);
+            row('Timestamp:', R.timestamp);
+            row('Predicted Class:', R.class);
+            row('Confidence Score:', R.confidence.toFixed(2) + '%');
+            row('Leaf Quality:', R.quality);
+            row('Status:', R.status);
+            y += 4;
+            doc.setFont(undefined, 'bold'); doc.text('Recommendation:', 14, y); y += 7;
+            doc.setFont(undefined, 'normal');
+            const lines = doc.splitTextToSize(R.recommendation, 180);
+            doc.text(lines, 14, y); y += lines.length * 7 + 8;
+            doc.setFont(undefined, 'bold'); doc.setFontSize(13);
+            doc.text('Model Information', 14, y); y += 10;
+            doc.setFontSize(11);
+            row('Model Architecture:', 'MobileNetV2 (Transfer Learning)');
+            row('Input Size:', '224 × 224 pixels');
+            row('Dataset Classes:', 'Healthy, Leaf Rust, Leaf Spot');
+            row('Test Accuracy:', '94.55%');
+
+            doc.setFontSize(9); doc.setTextColor(150, 150, 150);
+            doc.text('Generated by MLD Predict — AI-Based Mulberry Leaf Disease Prediction System', 14, 285);
+            doc.save(`MLD_Report_${R.id}_${R.timestamp.replace(/[: ]/g, '-')}.pdf`);
+            showToast('PDF report downloaded!', 'success');
+        });
+    </script>
+</body>
+
+</html>

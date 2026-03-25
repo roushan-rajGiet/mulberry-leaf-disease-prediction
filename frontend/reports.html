@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Reports — MLD Predict</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        .report-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .report-action-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-lg);
+            padding: 28px 20px;
+            text-align: center;
+            box-shadow: var(--shadow-sm);
+            transition: var(--transition);
+            cursor: pointer;
+        }
+
+        .report-action-card:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+            border-color: var(--primary);
+        }
+
+        .ra-icon {
+            font-size: 40px;
+            margin-bottom: 12px;
+        }
+
+        .ra-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--text-primary);
+            margin-bottom: 6px;
+        }
+
+        .ra-desc {
+            font-size: 12.5px;
+            color: var(--text-muted);
+            margin-bottom: 14px;
+        }
+
+        .recent-mini-table {
+            margin-top: 24px;
+        }
+
+        .model-summary-card {
+            background: linear-gradient(135deg, var(--primary-dark), var(--primary));
+            color: white;
+            border-radius: var(--radius-lg);
+            padding: 28px;
+            margin-top: 20px;
+            display: flex;
+            gap: 24px;
+            align-items: center;
+            box-shadow: var(--shadow-md);
+        }
+
+        .ms-icon {
+            font-size: 56px;
+            flex-shrink: 0;
+        }
+
+        .ms-title {
+            font-size: 20px;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .ms-sub {
+            opacity: 0.8;
+            font-size: 13.5px;
+        }
+
+        .ms-pills {
+            display: flex;
+            gap: 8px;
+            margin-top: 12px;
+            flex-wrap: wrap;
+        }
+
+        .ms-pill {
+            background: rgba(255, 255, 255, 0.2);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            border-radius: 16px;
+            padding: 4px 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        @media(max-width:800px) {
+            .report-grid {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .model-summary-card {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+
+        @media(max-width:480px) {
+            .report-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-shell">
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-icon">🍃</div>
+                <div class="logo-text">MLD<span>Predict</span><span class="logo-sub">AI Disease Detection</span></div>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">Main</div>
+                <a href="dashboard.html" class="nav-link"><span class="nav-icon">🏠</span><span
+                        class="nav-label">Dashboard</span></a>
+                <a href="predict.html" class="nav-link"><span class="nav-icon">🔬</span><span class="nav-label">Upload &
+                        Predict</span></a>
+                <a href="history.html" class="nav-link"><span class="nav-icon">📋</span><span
+                        class="nav-label">Prediction History</span></a>
+                <div class="nav-section">Analytics</div>
+                <a href="performance.html" class="nav-link"><span class="nav-icon">📈</span><span
+                        class="nav-label">Model Performance</span></a>
+                <a href="reports.html" class="nav-link active"><span class="nav-icon">📄</span><span
+                        class="nav-label">Reports</span></a>
+                <div class="nav-section">System</div>
+                <a href="settings.html" class="nav-link"><span class="nav-icon">⚙️</span><span
+                        class="nav-label">Settings</span></a>
+            </nav>
+            <div class="sidebar-footer">
+                <button class="sidebar-toggle" id="sidebarToggle"><span
+                        class="nav-icon">◀</span><span>Collapse</span></button>
+            </div>
+        </aside>
+
+        <main class="main-content" id="mainContent">
+            <header class="navbar">
+                <div class="navbar-left">
+                    <div class="page-breadcrumb">Dashboard / <strong>Reports</strong></div>
+                </div>
+                <div class="navbar-right">
+                    <div class="navbar-clock" id="navClock"></div>
+                    <div class="dropdown">
+                        <div class="user-avatar" data-dropdown="userMenu">
+                            <div class="avatar-img" id="avatarInitial">D</div>
+                        </div>
+                        <div class="dropdown-menu hidden" id="userMenu">
+                            <div class="dropdown-item" onclick="toggleTheme()">🌓 Toggle Theme</div>
+                            <div class="dropdown-divider"></div>
+                            <div class="dropdown-item" onclick="logout()" style="color:var(--danger)">🚪 Sign Out</div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <div class="page-body">
+                <div class="page-header">
+                    <h1>📄 Reports &amp; Export</h1>
+                    <p>Generate and download prediction summaries, data exports, and model reports</p>
+                </div>
+
+                <!-- Summary Stats -->
+                <div class="stats-grid" id="reportStats" style="grid-template-columns:repeat(4,1fr);margin-bottom:20px">
+                    <div class="stat-card blue">
+                        <div class="stat-header"><span class="stat-label">Total Predictions</span>
+                            <div class="stat-icon blue">🖼</div>
+                        </div>
+                        <div class="stat-value" id="rTotal">—</div>
+                    </div>
+                    <div class="stat-card green">
+                        <div class="stat-header"><span class="stat-label">Healthy</span>
+                            <div class="stat-icon green">✅</div>
+                        </div>
+                        <div class="stat-value" id="rHealthy">—</div>
+                    </div>
+                    <div class="stat-card red">
+                        <div class="stat-header"><span class="stat-label">Leaf Rust</span>
+                            <div class="stat-icon red">🔴</div>
+                        </div>
+                        <div class="stat-value" id="rRust">—</div>
+                    </div>
+                    <div class="stat-card yellow">
+                        <div class="stat-header"><span class="stat-label">Leaf Spot</span>
+                            <div class="stat-icon yellow">🟡</div>
+                        </div>
+                        <div class="stat-value" id="rSpot">—</div>
+                    </div>
+                </div>
+
+                <!-- Action Cards -->
+                <div class="report-grid">
+                    <div class="report-action-card" id="pdfSummaryBtn">
+                        <div class="ra-icon">📊</div>
+                        <div class="ra-title">PDF Summary Report</div>
+                        <div class="ra-desc">A complete overview of all predictions with model performance stats</div>
+                        <button class="btn btn-primary btn-sm">⬇ Generate PDF</button>
+                    </div>
+                    <div class="report-action-card" id="csvExportBtn">
+                        <div class="ra-icon">📋</div>
+                        <div class="ra-title">CSV Data Export</div>
+                        <div class="ra-desc">Download all prediction records as a spreadsheet-compatible CSV file</div>
+                        <button class="btn btn-secondary btn-sm">⬇ Export CSV</button>
+                    </div>
+                    <div class="report-action-card" onclick="window.location.href='performance.html'">
+                        <div class="ra-icon">🤖</div>
+                        <div class="ra-title">Model Report</div>
+                        <div class="ra-desc">Full model architecture, training curves, and evaluation metrics</div>
+                        <button class="btn btn-secondary btn-sm">📈 View Report</button>
+                    </div>
+                </div>
+
+                <!-- Model Summary Card -->
+                <div class="model-summary-card">
+                    <div class="ms-icon">🍃</div>
+                    <div>
+                        <div class="ms-title">MLD Predict — AI Mulberry Leaf Classifier</div>
+                        <div class="ms-sub">MobileNetV2 Transfer Learning Model · TensorFlow/Keras · Trained on Mulberry
+                            Dataset</div>
+                        <div class="ms-pills">
+                            <span class="ms-pill">🎯 94.55% Accuracy</span>
+                            <span class="ms-pill">🖼 224×224 Input</span>
+                            <span class="ms-pill">3 Disease Classes</span>
+                            <span class="ms-pill">10 Epochs</span>
+                            <span class="ms-pill">ImageNet Weights</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent Predictions mini-table -->
+                <div class="card recent-mini-table">
+                    <div class="card-header">
+                        <span class="card-title">🕒 Recent Predictions</span>
+                        <a href="history.html" style="font-size:12.5px;color:var(--primary);font-weight:600">View all
+                            →</a>
+                    </div>
+                    <div class="table-wrap">
+                        <table id="recentTable">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Timestamp</th>
+                                    <th>Class</th>
+                                    <th>Confidence</th>
+                                    <th>Quality</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="recentBody"></tbody>
+                        </table>
+                        <div class="empty-state hidden" id="recentEmpty" style="padding:32px">
+                            <div class="empty-state-icon">📭</div>
+                            <h3>No predictions yet</h3>
+                            <p>Analyze a leaf image to see reports here.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    <div id="toast-container"></div>
+    <script src="app.js"></script>
+    <script>
+        requireAuth();
+        const av = document.getElementById('avatarInitial'); if (av) av.textContent = getUser()[0].toUpperCase();
+
+        let historyData = [];
+
+        async function loadData() {
+            try {
+                const [stats, history] = await Promise.all([apiGet('/api/stats'), apiGet('/api/history')]);
+                historyData = history;
+                document.getElementById('rTotal').textContent = stats.total;
+                document.getElementById('rHealthy').textContent = stats.healthy;
+                document.getElementById('rRust').textContent = stats.leaf_rust;
+                document.getElementById('rSpot').textContent = stats.leaf_spot;
+                renderRecentTable(history.slice(0, 8));
+            } catch {
+                document.getElementById('rTotal').textContent = document.getElementById('rHealthy').textContent =
+                    document.getElementById('rRust').textContent = document.getElementById('rSpot').textContent = '—';
+                document.getElementById('recentTable').style.display = 'none';
+                document.getElementById('recentEmpty').classList.remove('hidden');
+            }
+        }
+
+        function renderRecentTable(data) {
+            if (!data.length) {
+                document.getElementById('recentTable').style.display = 'none';
+                document.getElementById('recentEmpty').classList.remove('hidden');
+                return;
+            }
+            const qClass = { Good: 'badge-good', Moderate: 'badge-moderate', Poor: 'badge-poor' };
+            const sClass = { Healthy: 'badge-healthy', Warning: 'badge-warning', Critical: 'badge-critical' };
+            document.getElementById('recentBody').innerHTML = data.map(h => `<tr>
+      <td><code>#${h.id}</code></td>
+      <td style="font-size:12.5px">${h.timestamp}</td>
+      <td><strong>${h.class}</strong></td>
+      <td>${h.confidence.toFixed(1)}%</td>
+      <td><span class="badge ${qClass[h.quality] || 'badge-blue'}">${h.quality}</span></td>
+      <td><span class="badge ${sClass[h.status] || 'badge-blue'}">${h.status}</span></td>
+    </tr>`).join('');
+        }
+
+        // PDF Summary
+        document.getElementById('pdfSummaryBtn').addEventListener('click', () => {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+            doc.setFillColor(30, 126, 74); doc.rect(0, 0, 210, 24, 'F');
+            doc.setTextColor(255, 255, 255); doc.setFontSize(16); doc.setFont(undefined, 'bold');
+            doc.text('MLD Predict — Prediction Summary Report', 14, 16);
+            doc.setTextColor(30, 30, 30); doc.setFontSize(12);
+            let y = 36;
+            doc.setFont(undefined, 'bold'); doc.text('Overview', 14, y); y += 10;
+            doc.setFont(undefined, 'normal'); doc.setFontSize(11);
+            const total = document.getElementById('rTotal').textContent;
+            const healthy = document.getElementById('rHealthy').textContent;
+            const rust = document.getElementById('rRust').textContent;
+            const spot = document.getElementById('rSpot').textContent;
+            doc.text(`Total Analyses: ${total}`, 14, y); y += 7;
+            doc.text(`Healthy: ${healthy}  |  Leaf Rust: ${rust}  |  Leaf Spot: ${spot}`, 14, y); y += 10;
+            doc.setFont(undefined, 'bold'); doc.setFontSize(12);
+            doc.text('Model Information', 14, y); y += 10;
+            doc.setFont(undefined, 'normal'); doc.setFontSize(11);
+            ['Architecture: MobileNetV2 (Transfer Learning)', 'Input Size: 224 × 224 pixels', 'Test Accuracy: 94.55%', 'Classes: Healthy, Leaf Rust, Leaf Spot', 'Epochs: 10 | Optimizer: Adam'].forEach(t => { doc.text(t, 14, y); y += 7; });
+            y += 5;
+            if (historyData.length) {
+                doc.setFont(undefined, 'bold'); doc.setFontSize(12);
+                doc.text('Recent Predictions', 14, y); y += 10;
+                doc.setFont(undefined, 'normal'); doc.setFontSize(10);
+                historyData.slice(0, 10).forEach(h => {
+                    doc.text(`#${h.id}  |  ${h.timestamp}  |  ${h.class}  |  ${h.confidence.toFixed(1)}%  |  ${h.quality}`, 14, y); y += 7;
+                });
+            }
+            doc.setFontSize(9); doc.setTextColor(150, 150, 150);
+            doc.text('Generated by MLD Predict System', 14, 285);
+            doc.save(`MLD_Summary_Report_${new Date().toISOString().slice(0, 10)}.pdf`);
+            showToast('PDF summary report downloaded!', 'success');
+        });
+
+        // CSV Export
+        document.getElementById('csvExportBtn').addEventListener('click', () => {
+            if (!historyData.length) { showToast('No data to export.', 'warning'); return; }
+            const headers = ['ID', 'Timestamp', 'Class', 'Confidence', 'Quality', 'Status', 'Recommendation'];
+            const rows = historyData.map(h => [h.id, h.timestamp, h.class, h.confidence.toFixed(2) + '%', h.quality, h.status, `"${h.recommendation}"`]);
+            const csv = [headers.join(','), ...rows.map(r => r.join(','))].join('\n');
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+            a.download = 'mld_predictions.csv'; a.click();
+            showToast('CSV exported!', 'success');
+        });
+
+        loadData();
+    </script>
+</body>
+
+</html>

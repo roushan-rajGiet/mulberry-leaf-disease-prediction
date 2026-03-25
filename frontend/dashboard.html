@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard — MLD Predict</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        .recent-table-section {
+            margin-top: 24px;
+        }
+
+        .dashboard-bottom {
+            display: grid;
+            grid-template-columns: 1fr 1.6fr;
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .donut-wrap {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 24px;
+        }
+
+        .donut-wrap canvas {
+            max-height: 220px;
+        }
+
+        .legend-list {
+            margin-top: 16px;
+            width: 100%;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px solid var(--border);
+            font-size: 13px;
+            color: var(--text-secondary);
+        }
+
+        .legend-item:last-child {
+            border-bottom: none;
+        }
+
+        .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 10px;
+        }
+
+        .legend-label {
+            flex: 1;
+            display: flex;
+            align-items: center;
+        }
+
+        .legend-value {
+            font-weight: 700;
+            color: var(--text-primary);
+        }
+
+        .quick-actions {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 16px;
+        }
+
+        .qa-btn {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 12px 16px;
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius-md);
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .qa-btn:hover {
+            background: var(--accent-soft);
+            color: var(--primary);
+            border-color: var(--primary);
+        }
+
+        .qa-icon {
+            font-size: 20px;
+        }
+
+        .activity-feed {
+            padding: 0 24px 16px;
+        }
+
+        .activity-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 12px 0;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .activity-item:last-child {
+            border-bottom: none;
+        }
+
+        .activity-dot {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            flex-shrink: 0;
+            margin-top: 2px;
+        }
+
+        .activity-dot.green {
+            background: var(--accent-soft);
+        }
+
+        .activity-dot.yellow {
+            background: var(--warning-soft);
+        }
+
+        .activity-dot.red {
+            background: var(--danger-soft);
+        }
+
+        .activity-text {
+            flex: 1;
+        }
+
+        .activity-title {
+            font-size: 13.5px;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .activity-sub {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 1px;
+        }
+
+        .activity-time {
+            font-size: 11.5px;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="app-shell">
+        <!-- Sidebar -->
+        <aside class="sidebar" id="sidebar">
+            <div class="sidebar-logo">
+                <div class="logo-icon">🍃</div>
+                <div class="logo-text">MLD<span>Predict</span><span class="logo-sub">AI Disease Detection</span></div>
+            </div>
+            <nav class="sidebar-nav">
+                <div class="nav-section">Main</div>
+                <a href="dashboard.html" class="nav-link"><span class="nav-icon">🏠</span><span
+                        class="nav-label">Dashboard</span></a>
+                <a href="predict.html" class="nav-link"><span class="nav-icon">🔬</span><span class="nav-label">Upload &
+                        Predict</span></a>
+                <a href="history.html" class="nav-link"><span class="nav-icon">📋</span><span
+                        class="nav-label">Prediction History</span></a>
+                <div class="nav-section">Analytics</div>
+                <a href="performance.html" class="nav-link"><span class="nav-icon">📈</span><span
+                        class="nav-label">Model Performance</span></a>
+                <a href="reports.html" class="nav-link"><span class="nav-icon">📄</span><span
+                        class="nav-label">Reports</span></a>
+                <div class="nav-section">System</div>
+                <a href="settings.html" class="nav-link"><span class="nav-icon">⚙️</span><span
+                        class="nav-label">Settings</span></a>
+                <a href="admin.html" class="nav-link" id="adminNavLink" style="display:none"><span
+                        class="nav-icon">🛡️</span><span class="nav-label">Admin Panel</span></a>
+            </nav>
+            <div class="sidebar-footer">
+                <button class="sidebar-toggle" id="sidebarToggle">
+                    <span class="nav-icon">◀</span><span>Collapse</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- Main -->
+        <main class="main-content" id="mainContent">
+            <!-- Navbar -->
+            <header class="navbar">
+                <div class="navbar-left">
+                    <div class="page-breadcrumb"><strong>Dashboard</strong></div>
+                    <div class="search-wrap">
+                        <span class="search-icon">🔍</span>
+                        <input type="text" placeholder="Search predictions, classes...">
+                    </div>
+                </div>
+                <div class="navbar-right">
+                    <div class="navbar-clock" id="navClock"></div>
+
+                    <div class="dropdown">
+                        <button class="icon-btn" data-dropdown="notifPanel" title="Notifications">
+                            🔔<span class="badge-dot"></span>
+                        </button>
+                        <div class="notif-panel hidden" id="notifPanel">
+                            <div class="notif-header">Notifications <span id="markRead"
+                                    style="font-size:11px;color:var(--primary);cursor:pointer;font-weight:500">Mark all
+                                    read</span></div>
+                            <div class="notif-item">
+                                <span class="notif-dot green"></span>
+                                <div class="activity-text">
+                                    <div class="activity-title">New prediction completed</div>
+                                    <div class="activity-sub">Healthy leaf detected — 96.2% confidence</div>
+                                </div>
+                            </div>
+                            <div class="notif-item">
+                                <span class="notif-dot yellow"></span>
+                                <div class="activity-text">
+                                    <div class="activity-title">Leaf Spot detected</div>
+                                    <div class="activity-sub">Moderate quality — Use with caution</div>
+                                </div>
+                            </div>
+                            <div class="notif-item">
+                                <span class="notif-dot red"></span>
+                                <div class="activity-text">
+                                    <div class="activity-title">Leaf Rust alert</div>
+                                    <div class="activity-sub">Critical — Not recommended for feeding</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="dropdown">
+                        <div class="user-avatar" data-dropdown="userMenu">
+                            <div class="avatar-img" id="avatarInitial">D</div>
+                            <div><span class="avatar-name" id="userName">User</span><span
+                                    class="avatar-role">Researcher</span></div>
+                        </div>
+                        <div class="dropdown-menu hidden" id="userMenu">
+                            <div class="dropdown-item">👤 My Profile</div>
+                            <div class="dropdown-item" onclick="window.location.href='settings.html'">⚙️ Settings</div>
+                            <div class="dropdown-item" id="adminMenuLink" style="display:none"
+                                onclick="window.location.href='admin.html'">🛡️ Admin Panel</div>
+                            <div class="dropdown-item" onclick="toggleTheme()">🌓 Toggle Theme</div>
+                            <div class="dropdown-divider"></div>
+                            <div class="dropdown-item" onclick="logout()" style="color:var(--danger)">🚪 Sign Out</div>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Body -->
+            <div class="page-body">
+                <div class="page-header">
+                    <h1>📊 Overview Dashboard</h1>
+                    <p>Real-time analytics and monitoring for mulberry leaf disease predictions</p>
+                </div>
+
+                <!-- Stat Cards -->
+                <div class="stats-grid" id="statsGrid">
+                    <div class="stat-card blue">
+                        <div class="stat-header">
+                            <span class="stat-label">Total Analyzed</span>
+                            <div class="stat-icon blue">🖼️</div>
+                        </div>
+                        <div class="stat-value" id="statTotal">—</div>
+                        <div class="stat-trend trend-up">↑ All time</div>
+                    </div>
+                    <div class="stat-card green">
+                        <div class="stat-header">
+                            <span class="stat-label">Healthy Leaves</span>
+                            <div class="stat-icon green">✅</div>
+                        </div>
+                        <div class="stat-value" id="statHealthy">—</div>
+                        <div class="stat-trend trend-up">↑ Good quality</div>
+                    </div>
+                    <div class="stat-card red">
+                        <div class="stat-header">
+                            <span class="stat-label">Leaf Rust Cases</span>
+                            <div class="stat-icon red">🔴</div>
+                        </div>
+                        <div class="stat-value" id="statRust">—</div>
+                        <div class="stat-trend trend-down">⚠ Critical grade</div>
+                    </div>
+                    <div class="stat-card yellow">
+                        <div class="stat-header">
+                            <span class="stat-label">Leaf Spot Cases</span>
+                            <div class="stat-icon yellow">🟡</div>
+                        </div>
+                        <div class="stat-value" id="statSpot">—</div>
+                        <div class="stat-trend">⚠ Moderate grade</div>
+                    </div>
+                    <div class="stat-card purple">
+                        <div class="stat-header">
+                            <span class="stat-label">Model Accuracy</span>
+                            <div class="stat-icon purple">🎯</div>
+                        </div>
+                        <div class="stat-value">94.55%</div>
+                        <div class="stat-trend trend-up">↑ MobileNetV2</div>
+                    </div>
+                    <div class="stat-card teal">
+                        <div class="stat-header">
+                            <span class="stat-label">Avg Confidence</span>
+                            <div class="stat-icon teal">📊</div>
+                        </div>
+                        <div class="stat-value" id="statConf">—</div>
+                        <div class="stat-trend">Average score</div>
+                    </div>
+                </div>
+
+                <div class="dashboard-bottom">
+                    <!-- Donut -->
+                    <div class="card">
+                        <div class="card-header"><span class="card-title">Class Distribution</span></div>
+                        <div class="donut-wrap">
+                            <canvas id="donutChart"></canvas>
+                            <div class="legend-list">
+                                <div class="legend-item"><span class="legend-label"><span class="legend-dot"
+                                            style="background:#1e7e4a"></span>Healthy</span><span class="legend-value"
+                                        id="lgHealthy">0</span></div>
+                                <div class="legend-item"><span class="legend-label"><span class="legend-dot"
+                                            style="background:#ef4444"></span>Leaf Rust</span><span class="legend-value"
+                                        id="lgRust">0</span></div>
+                                <div class="legend-item"><span class="legend-label"><span class="legend-dot"
+                                            style="background:#f59e0b"></span>Leaf Spot</span><span class="legend-value"
+                                        id="lgSpot">0</span></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right column -->
+                    <div style="display:flex; flex-direction:column; gap:16px;">
+                        <!-- Quick Actions -->
+                        <div class="card">
+                            <div class="card-header"><span class="card-title">Quick Actions</span></div>
+                            <div class="card-body" style="padding: 16px;">
+                                <div class="quick-actions">
+                                    <button class="qa-btn" onclick="window.location.href='predict.html'"><span
+                                            class="qa-icon">🔬</span> New Prediction</button>
+                                    <button class="qa-btn" onclick="window.location.href='history.html'"><span
+                                            class="qa-icon">📋</span> View History</button>
+                                    <button class="qa-btn" onclick="window.location.href='performance.html'"><span
+                                            class="qa-icon">📈</span> Model Stats</button>
+                                    <button class="qa-btn" onclick="window.location.href='reports.html'"><span
+                                            class="qa-icon">📄</span> Export Report</button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Recent Activity -->
+                        <div class="card" style="flex:1">
+                            <div class="card-header">
+                                <span class="card-title">Recent Predictions</span>
+                                <a href="history.html"
+                                    style="font-size:12.5px;color:var(--primary);font-weight:600">View all →</a>
+                            </div>
+                            <div class="activity-feed" id="activityFeed">
+                                <div class="empty-state" style="padding:32px">
+                                    <div class="empty-state-icon">🍃</div>
+                                    <h3>No predictions yet</h3>
+                                    <p>Upload a leaf image to get started</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <div id="toast-container"></div>
+
+    <script src="app.js"></script>
+    <script>
+        requireAuth();
+
+        // Update avatar initial & show admin links if admin
+        const user = getUser();
+        const avatarEl = document.getElementById('avatarInitial');
+        if (avatarEl && user) avatarEl.textContent = user[0].toUpperCase();
+        if (sessionStorage.getItem('mld_role') === 'admin') {
+            const adminNav = document.getElementById('adminNavLink');
+            const adminMenu = document.getElementById('adminMenuLink');
+            if (adminNav) adminNav.style.display = '';
+            if (adminMenu) adminMenu.style.display = '';
+            const roleEl = document.querySelector('.avatar-role');
+            if (roleEl) roleEl.textContent = 'Administrator';
+        }
+
+        // Load stats & recent predictions
+        async function loadDashboard() {
+            try {
+                const [stats, history] = await Promise.all([
+                    apiGet('/api/stats'),
+                    apiGet('/api/history')
+                ]);
+
+                document.getElementById('statTotal').textContent = stats.total;
+                document.getElementById('statHealthy').textContent = stats.healthy;
+                document.getElementById('statRust').textContent = stats.leaf_rust;
+                document.getElementById('statSpot').textContent = stats.leaf_spot;
+                document.getElementById('statConf').textContent = stats.avg_confidence ? stats.avg_confidence.toFixed(1) + '%' : '—';
+
+                document.getElementById('lgHealthy').textContent = stats.healthy;
+                document.getElementById('lgRust').textContent = stats.leaf_rust;
+                document.getElementById('lgSpot').textContent = stats.leaf_spot;
+
+                // Donut
+                const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+                const ctx = document.getElementById('donutChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Healthy', 'Leaf Rust', 'Leaf Spot'],
+                        datasets: [{
+                            data: [stats.healthy || 1, stats.leaf_rust || 0, stats.leaf_spot || 0],
+                            backgroundColor: ['#1e7e4a', '#ef4444', '#f59e0b'],
+                            borderWidth: 3,
+                            borderColor: isDark ? '#162b1e' : '#fff'
+                        }]
+                    },
+                    options: {
+                        cutout: '70%',
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: { callbacks: { label: (c) => ` ${c.label}: ${c.parsed}` } }
+                        }
+                    }
+                });
+
+                // Activity
+                if (history.length) {
+                    const feed = document.getElementById('activityFeed');
+                    const icons = { 'Healthy': ['🟢', 'green'], 'Leaf Rust': ['🔴', 'red'], 'Leaf Spot': ['🟡', 'yellow'] };
+                    feed.innerHTML = history.slice(0, 5).map(h => {
+                        const [icon, color] = icons[h.class] || ['⚪', 'green'];
+                        return `<div class="activity-item">
+            <div class="activity-dot ${color}">${icon}</div>
+            <div class="activity-text">
+              <div class="activity-title">${h.class} detected — ${h.confidence.toFixed(1)}% confidence</div>
+              <div class="activity-sub">Quality: ${h.quality} &nbsp;|&nbsp; ID: #${h.id}</div>
+            </div>
+            <div class="activity-time">${h.timestamp.split(' ')[1]}</div>
+          </div>`;
+                    }).join('');
+                }
+            } catch (e) {
+                console.log('Backend offline — showing demo data');
+                document.getElementById('statTotal').textContent = '12';
+                document.getElementById('statHealthy').textContent = '7';
+                document.getElementById('statRust').textContent = '2';
+                document.getElementById('statSpot').textContent = '3';
+                document.getElementById('statConf').textContent = '91.4%';
+                document.getElementById('lgHealthy').textContent = 7;
+                document.getElementById('lgRust').textContent = 2;
+                document.getElementById('lgSpot').textContent = 3;
+
+                const ctx = document.getElementById('donutChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Healthy', 'Leaf Rust', 'Leaf Spot'],
+                        datasets: [{ data: [7, 2, 3], backgroundColor: ['#1e7e4a', '#ef4444', '#f59e0b'], borderWidth: 3, borderColor: '#fff' }]
+                    },
+                    options: { cutout: '70%', plugins: { legend: { display: false } } }
+                });
+            }
+        }
+        loadDashboard();
+    </script>
+</body>
+
+</html>
